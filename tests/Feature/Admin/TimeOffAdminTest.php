@@ -20,6 +20,9 @@ use Tests\Support\BotCalls;
 use Tests\Support\Studio;
 use Tests\TestCase;
 
+/**
+ * Closing days in the admin panel: the bookings in them are shown and decided before saving (B10).
+ */
 class TimeOffAdminTest extends TestCase
 {
     use BotCalls;

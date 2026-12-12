@@ -130,6 +130,7 @@ class ClientsAdminTest extends TestCase
 
     public function test_names_are_shown_as_text(): void
     {
+        // B15
         $client = $this->client('<b>Bold</b> Anna', 5200000001);
 
         Livewire::test(ListClients::class)

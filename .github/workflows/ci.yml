@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The same PHP image and MySQL 8.4 as in development (docker-compose.yml).
+      - name: Prepare .env
+        run: |
+          cp .env.example .env
+          echo "UID=$(id -u)" >> .env
+          echo "GID=$(id -g)" >> .env
+
+      - name: Build the PHP image
+        run: docker compose build app
+
+      - name: Install dependencies
+        run: docker compose run --rm app composer install --no-interaction --no-progress
+
+      - name: Generate the app key
+        run: docker compose run --rm app php artisan key:generate
+
+      - name: Tests
+        run: docker compose run --rm app php artisan test
+
+      - name: Larastan
+        run: docker compose run --rm app vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      - name: Pint
+        run: docker compose run --rm app vendor/bin/pint --test
+
+      - name: composer audit
+        run: docker compose run --rm app composer audit

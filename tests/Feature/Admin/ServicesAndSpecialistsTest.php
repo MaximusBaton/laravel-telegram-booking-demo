@@ -66,6 +66,7 @@ class ServicesAndSpecialistsTest extends TestCase
 
     public function test_new_hours_mark_the_bookings_left_outside_them(): void
     {
+        // B11: new rules for new bookings; the old ones stay and are marked.
         // Tuesday 16:00 fits now; Daniel then works Tuesdays only until 15:00.
         $late = $this->existingBooking($this->daniel, $this->haircut, '2027-01-12 16:00');
         $early = $this->existingBooking($this->daniel, $this->haircut, '2027-01-12 10:00');
@@ -86,6 +87,7 @@ class ServicesAndSpecialistsTest extends TestCase
 
     public function test_a_switched_off_specialist_keeps_bookings_marked(): void
     {
+        // B11
         $booking = $this->existingBooking($this->daniel, $this->haircut, '2027-01-12 10:00');
 
         Livewire::test(EditSpecialist::class, ['record' => $this->daniel->getRouteKey()])

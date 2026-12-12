@@ -50,6 +50,7 @@ class EventLogAndSettingsTest extends TestCase
             ->assertSee('Time: Jan 12, 2027 09:00 UTC')
             ->assertSee('Booked')
             ->assertSee('by the client')
+            // B15: a name with HTML is shown as text.
             ->assertSee('&lt;i&gt;Olivia&lt;/i&gt;', false)
             ->assertDontSee('<i>Olivia</i>', false);
     }

@@ -19,11 +19,13 @@ use App\Models\TimeOff;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\BotCalls;
 use Tests\Support\Studio;
 use Tests\TestCase;
 
 class TimeOffsTest extends TestCase
 {
+    use BotCalls;
     use RefreshDatabase;
     use Studio;
 
@@ -73,9 +75,10 @@ class TimeOffsTest extends TestCase
         $this->assertSame([$danielWednesday->id, $emmaWednesday->id], $this->timeOffs->affected(null, $from, $until)->modelKeys());
     }
 
-    public function test_b10_closing_a_day_can_cancel_its_bookings(): void
+    public function test_b10_closing_a_day_can_cancel_its_bookings_and_tells_the_clients(): void
     {
-        $booking = $this->existingBooking($this->daniel, $this->haircut, '2027-01-13 10:00');
+        $anna = $this->client('Anna', 5100000001);
+        $booking = $this->existingBooking($this->daniel, $this->haircut, '2027-01-13 10:00', $anna);
 
         [$timeOff, $affected] = $this->closeWednesday($this->daniel, AffectedBookings::Cancel);
 
@@ -86,11 +89,14 @@ class TimeOffsTest extends TestCase
         $this->assertSame($booking->id, $cancelled->booking_id);
         $this->assertSame('time_off', $cancelled->data['reason'] ?? null);
         $this->assertSame(1, EventLog::query()->where('type', EventType::TimeOffCreated)->count());
+        $this->assertCount(1, $this->messagesTo(5100000001));
+        $this->assertStringContainsString('the studio had to cancel your booking', $this->messagesTo(5100000001)[0]);
+        $this->assertStringContainsString('Wed, Jan 13, 10:00 (Berlin time)', $this->messagesTo(5100000001)[0]);
     }
 
     public function test_b10_closing_a_day_can_keep_its_bookings_marked_for_attention(): void
     {
-        $booking = $this->existingBooking($this->daniel, $this->haircut, '2027-01-13 10:00');
+        $booking = $this->existingBooking($this->daniel, $this->haircut, '2027-01-13 10:00', $this->client('Anna', 5100000001));
 
         $this->closeWednesday(null, AffectedBookings::Keep);
 
@@ -98,6 +104,8 @@ class TimeOffsTest extends TestCase
         $this->assertSame(BookingStatus::Confirmed, $booking->status);
         $this->assertSame(Attention::DayClosed, $booking->attention);
         $this->assertSame(1, EventLog::query()->where('type', EventType::BookingKeptOnClosedDay)->count());
+        // Nobody is told about a booking that stays.
+        $this->assertSame([], $this->messagesTo(5100000001));
     }
 
     public function test_a_closed_day_offers_no_time_any_more(): void

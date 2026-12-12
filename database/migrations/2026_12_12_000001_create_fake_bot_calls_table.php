@@ -16,7 +16,7 @@ return new class extends Migration
             $table->id();
             $table->string('method', 64);
             $table->json('params');
-            $table->timestamp('created_at');
+            $table->timestamp('created_at', 6);
         });
     }
 

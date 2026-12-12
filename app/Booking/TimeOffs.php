@@ -2,6 +2,7 @@
 
 namespace App\Booking;
 
+use App\Bot\Notifications;
 use App\Enums\Actor;
 use App\Enums\Attention;
 use App\Enums\EventType;
@@ -20,7 +21,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class TimeOffs
 {
-    public function __construct(private readonly Bookings $bookings) {}
+    public function __construct(
+        private readonly Bookings $bookings,
+        private readonly Notifications $notifications,
+    ) {}
 
     /**
      * Upcoming bookings in the period: what the admin sees before saving.
@@ -79,6 +83,8 @@ final class TimeOffs
             foreach ($affected as $booking) {
                 if ($decision === AffectedBookings::Cancel) {
                     $this->bookings->markCancelled($booking, Actor::Admin, $admin, ['reason' => 'time_off', 'time_off_id' => $timeOff->id]);
+                    // Queued with the transaction: sent only if the closing is saved.
+                    $this->notifications->cancelledByStudio($booking);
                 } else {
                     $booking->update(['attention' => Attention::DayClosed]);
                     EventLog::record(EventType::BookingKeptOnClosedDay, Actor::Admin, $booking, data: ['time_off_id' => $timeOff->id], user: $admin);

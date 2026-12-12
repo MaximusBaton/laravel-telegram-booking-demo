@@ -28,7 +28,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class Bookings
 {
-    public function __construct(private readonly Availability $availability) {}
+    public function __construct(
+        private readonly Availability $availability,
+        private readonly Reminders $reminders,
+    ) {}
 
     /**
      * Books a time. Without a specialist, any specialist who does the service and is free at that time;
@@ -96,6 +99,8 @@ final class Bookings
                 'request_key' => $requestKey,
             ]);
 
+            $this->reminders->plan($booking);
+
             EventLog::record(EventType::BookingCreated, self::actor($source), $booking, data: [
                 'specialist_id' => $chosen->id,
                 'service_id' => $service->id,
@@ -149,6 +154,8 @@ final class Bookings
                 'attention' => in_array($booking->attention, [Attention::OutsideHours, Attention::DayClosed], true) ? null : $booking->attention,
             ]);
 
+            $this->reminders->plan($booking);
+
             EventLog::record(EventType::BookingRescheduled, self::actor($source), $booking, data: [
                 'from' => $from->toIso8601ZuluString(),
                 'to' => $startsAt->toIso8601ZuluString(),
@@ -187,6 +194,7 @@ final class Bookings
     public function markCancelled(Booking $booking, Actor $actor, ?User $admin = null, array $data = []): void
     {
         $booking->update(['status' => BookingStatus::Cancelled, 'cancelled_at' => CarbonImmutable::now()]);
+        $this->reminders->dropOutdated($booking);
 
         EventLog::record(EventType::BookingCancelled, $actor, $booking, data: $data + [
             'starts_at' => $booking->starts_at->toIso8601ZuluString(),

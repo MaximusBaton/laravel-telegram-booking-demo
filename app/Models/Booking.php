@@ -8,8 +8,10 @@ use App\Enums\BookingStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Times are UTC. The service's name, duration, buffer and price are copied in when the booking is made.
@@ -33,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Client $client
  * @property-read Specialist $specialist
  * @property-read Service $service
+ * @property-read Collection<int, BookingReminder> $reminders
  */
 #[Fillable([
     'client_id', 'specialist_id', 'service_id', 'service_name', 'duration_minutes', 'buffer_minutes', 'price_cents',
@@ -85,6 +88,14 @@ class Booking extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class);
+    }
+
+    /**
+     * @return HasMany<BookingReminder, $this>
+     */
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(BookingReminder::class);
     }
 
     /**

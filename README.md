@@ -139,7 +139,7 @@ docker compose run --rm app vendor/bin/pint --test
 docker compose run --rm app composer audit
 ```
 
-The tests run on MySQL 8.4 in Docker, with network access forbidden. For two clients booking at the same moment, a second database connection plays the other client. The Telegram client is tested on responses in the format from the Bot API documentation, including errors 400, 403, 429 and 5xx. GitHub Actions runs the same four checks on every push.
+The tests run on MySQL 8.4 in Docker, with network access forbidden. The Telegram client is tested on responses in the format from the Bot API documentation, including errors 400, 403, 429 and 5xx. GitHub Actions runs the same four checks on every push.
 
 ## Stack
 

@@ -50,14 +50,21 @@ final class Availability
     }
 
     /**
-     * The UTC instant of a wall-clock time on a local day, as the slots use it. A time skipped when the
-     * clocks go forward comes out an hour later; a repeated one is the first of the two.
+     * The UTC instant of a wall-clock time on a local day, as the slots read it. Of a time that happens
+     * twice when the clocks go back, the first one.
+     *
+     * @throws BookingRefused for a time the clocks skip when they go forward (B06)
      */
     public function instant(CarbonImmutable $date, int $hour, int $minute): CarbonImmutable
     {
         $this->settings = StudioSettings::current();
+        $wallClock = $this->wallClock($this->dayOf($date), $hour, $minute);
 
-        return $this->wallClock($this->dayOf($date), $hour, $minute)->utc();
+        if ($wallClock->hour !== $hour || $wallClock->minute !== $minute) {
+            throw new BookingRefused(Refusal::NoSuchTime);
+        }
+
+        return $wallClock->utc();
     }
 
     /**

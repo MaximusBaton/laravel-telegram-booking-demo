@@ -15,6 +15,7 @@ enum Refusal: string
     // Rules for everyone.
     case InPast = 'in_past';
     case OffGrid = 'off_grid';
+    case NoSuchTime = 'no_such_time';
     case OutsideHours = 'outside_hours';
     case Closed = 'closed';
     case Taken = 'taken';
@@ -34,6 +35,7 @@ enum Refusal: string
             self::TooLateToChange => 'Too close to the start to change it in the bot.',
             self::InPast => 'This time has already passed.',
             self::OffGrid => 'The time does not fall on the booking grid.',
+            self::NoSuchTime => 'This time does not exist on that day: the clocks go forward an hour at 2:00.',
             self::OutsideHours => 'Outside the specialist\'s working hours, or the service does not fit before a break or the end of the day.',
             self::Closed => 'The specialist or the studio is off at this time.',
             self::Taken => 'The specialist already has a booking at this time.',

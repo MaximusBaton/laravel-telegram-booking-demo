@@ -4,6 +4,7 @@ namespace Tests\Feature\Booking;
 
 use App\Booking\Appointment;
 use App\Booking\Availability;
+use App\Booking\BookingRefused;
 use App\Booking\Refusal;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
@@ -326,8 +327,21 @@ class AvailabilityTest extends TestCase
         // The second one is not on offer, so it cannot be booked either.
         $this->assertNull($this->availability->check($night, Appointment::of($haircut), $first, BookingSource::Admin));
         $this->assertSame(Refusal::OffGrid, $this->availability->check($night, Appointment::of($haircut), $first->addHour(), BookingSource::Admin));
-        // The skipped 02:30 comes out as 03:30 summer time.
-        $this->assertSame('2027-03-28 01:30', $this->availability->instant(CarbonImmutable::parse('2027-03-28'), 2, 30)->format('Y-m-d H:i'));
+    }
+
+    public function test_b06_a_time_skipped_when_the_clocks_go_forward_is_refused_not_moved(): void
+    {
+        try {
+            $this->availability->instant(CarbonImmutable::parse('2027-03-28'), 2, 30);
+            $this->fail('02:30 on 28 March 2027 does not exist in Berlin');
+        } catch (BookingRefused $e) {
+            $this->assertSame(Refusal::NoSuchTime, $e->refusal);
+            $this->assertStringContainsString('clocks go forward', $e->getMessage());
+        }
+
+        // The minutes around the gap are fine.
+        $this->assertSame('00:59', $this->availability->instant(CarbonImmutable::parse('2027-03-28'), 1, 59)->format('H:i'));
+        $this->assertSame('01:00', $this->availability->instant(CarbonImmutable::parse('2027-03-28'), 3, 0)->format('H:i'));
     }
 
     public function test_b06_working_hours_stay_in_local_time_on_ordinary_days_after_the_change(): void

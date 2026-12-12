@@ -60,8 +60,8 @@ class BookingInfolist
                         TextEntry::make('telegram')
                             ->label('Telegram')
                             ->state(fn (Booking $record): string => match (true) {
-                                $record->client->telegram_id === null => 'No Telegram: booked by the studio',
-                                ! $record->client->can_message => 'The bot cannot reach them (blocked the bot)',
+                                $record->client->telegram_id === null => 'No Telegram: booked by phone',
+                                ! $record->client->can_message => 'Blocked the bot: it cannot write to them',
                                 default => 'Gets messages from the bot'.($record->client->username !== null ? ' · @'.$record->client->username : ''),
                             }),
                     ]),

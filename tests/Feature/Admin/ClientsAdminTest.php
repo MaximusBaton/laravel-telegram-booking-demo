@@ -54,7 +54,7 @@ class ClientsAdminTest extends TestCase
 
         Livewire::test(ListClients::class)
             ->assertSee('Martha Jones')
-            ->assertSee('No: added by the studio');
+            ->assertSee('No Telegram: booked by phone');
     }
 
     public function test_the_studio_adds_a_phone_to_a_client_from_the_bot_but_the_name_comes_from_telegram(): void

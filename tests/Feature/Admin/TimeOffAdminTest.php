@@ -113,22 +113,42 @@ class TimeOffAdminTest extends TestCase
         $this->assertSame(BookingStatus::Cancelled, $booking->refresh()->status);
     }
 
-    public function test_a_client_the_bot_cannot_reach_is_named_with_the_phone(): void
+    public function test_clients_the_bot_cannot_reach_are_named_with_the_reason_and_phone(): void
     {
-        $client = $this->client('Olivia Brown', 5200000001);
-        $client->update(['telegram_id' => null, 'phone' => '+1 202-555-0142']);
-        $this->existingBooking($this->daniel, $this->haircut, '2027-01-13 10:00', $client);
+        $byPhone = $this->client('Olivia Brown', 5200000001);
+        $byPhone->update(['telegram_id' => null, 'phone' => '+1 202-555-0142']);
+        $this->existingBooking($this->daniel, $this->haircut, '2027-01-13 10:00', $byPhone);
+        $blocked = $this->client('Liam Smith', 5200000002);
+        $blocked->update(['can_message' => false]);
+        $this->existingBooking($this->daniel, $this->haircut, '2027-01-13 11:00', $blocked);
 
         Livewire::test(CreateTimeOff::class)
             ->fillForm(['specialist_id' => $this->daniel->id, 'from_date' => '2027-01-13', 'until_date' => '2027-01-13'])
-            ->assertSee('the bot cannot reach them, phone +1 202-555-0142')
+            ->assertSee('Olivia Brown · no Telegram, booked by phone, phone +1 202-555-0142')
+            ->assertSee('Liam Smith · blocked the bot, no phone saved')
             ->fillForm(['decision' => 'cancel'])
             ->call('create')
             ->assertNotified(Notification::make()
                 ->success()
-                ->title('Time off saved, 1 booking cancelled')
-                ->body('The bot cannot reach these clients. Call Olivia Brown at +1 202-555-0142.')
+                ->title('Time off saved, 2 bookings cancelled')
+                ->body('The bot cannot reach these clients. Call Olivia Brown at +1 202-555-0142 (no Telegram, booked by phone). Tell Liam Smith yourself (blocked the bot).')
                 ->persistent());
+    }
+
+    public function test_the_breadcrumbs_say_time_off(): void
+    {
+        $this->get('/admin/time-offs/create')
+            ->assertOk()
+            ->assertSee('Time off')
+            ->assertDontSee('Time Off');
+    }
+
+    public function test_the_hint_names_who_works_again(): void
+    {
+        Livewire::test(CreateTimeOff::class)
+            ->assertSee('The studio works again the day after.')
+            ->fillForm(['specialist_id' => $this->daniel->id])
+            ->assertSee('Daniel works again the day after.');
     }
 
     public function test_a_few_hours_off(): void

@@ -205,7 +205,16 @@ class BookingsAdminTest extends TestCase
             ->assertNotified('Booking cancelled');
 
         $this->assertSame([], $this->botCalls('sendMessage')->all());
-        $this->assertStringContainsString('call them at +1 202-555-0104', BookingActions::whoIsTold($booking->refresh()));
+        $this->assertSame('This client has no Telegram: booked by phone. Call them at +1 202-555-0104.', BookingActions::whoIsTold($booking->refresh()));
+    }
+
+    public function test_a_client_who_blocked_the_bot_is_told_apart_from_one_without_telegram(): void
+    {
+        $blocked = $this->client('Liam Smith', 5200000002);
+        $blocked->update(['can_message' => false]);
+        $booking = $this->existingBooking($this->daniel, $this->haircut, '2027-01-12 10:00', $blocked);
+
+        $this->assertSame('This client blocked the bot. Tell them yourself.', BookingActions::whoIsTold($booking));
     }
 
     public function test_attendance_is_marked_after_the_visit_has_started(): void

@@ -11,6 +11,7 @@ use App\Enums\Actor;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Enums\EventType;
+use App\Filament\ClientReach;
 use App\Filament\CurrentAdmin;
 use App\Filament\StudioTime;
 use App\Models\Booking;
@@ -204,8 +205,10 @@ final class BookingActions
      */
     public static function whoIsTold(Booking $booking): string
     {
-        return $booking->client->canBeMessaged()
+        $problem = ClientReach::sentence($booking->client);
+
+        return $problem === null
             ? 'The bot tells the client.'
-            : 'The bot cannot reach this client'.($booking->client->phone !== null ? ': call them at '.$booking->client->phone.'.' : ', so tell them yourself.');
+            : $problem.' '.($booking->client->phone !== null ? 'Call them at '.$booking->client->phone.'.' : 'Tell them yourself.');
     }
 }

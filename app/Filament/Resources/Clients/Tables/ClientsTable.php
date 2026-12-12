@@ -58,7 +58,7 @@ class ClientsTable
             ])
             ->filters([
                 Filter::make('unreachable')
-                    ->label('The bot cannot reach them')
+                    ->label('No Telegram or blocked the bot')
                     ->query(fn (Builder $query): Builder => $query->where(fn (Builder $query) => $query->whereNull('telegram_id')->orWhere('can_message', false))),
                 TernaryFilter::make('erased')
                     ->label('Personal data deleted')

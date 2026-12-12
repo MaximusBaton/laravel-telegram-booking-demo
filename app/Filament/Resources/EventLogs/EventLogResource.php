@@ -28,6 +28,8 @@ class EventLogResource extends Resource
 
     protected static ?string $slug = 'event-log';
 
+    protected static ?string $breadcrumb = 'Event log';
+
     public static function table(Table $table): Table
     {
         return EventLogsTable::configure($table);

@@ -6,6 +6,7 @@ use App\Booking\AffectedBookings;
 use App\Booking\Availability;
 use App\Booking\BookingRefused;
 use App\Booking\TimeOffs;
+use App\Filament\ClientReach;
 use App\Filament\StudioTime;
 use App\Models\Booking;
 use App\Models\Specialist;
@@ -62,7 +63,7 @@ class TimeOffForm
                             ->afterStateUpdated($refresh),
                         DatePicker::make('until_date')
                             ->label('Last day')
-                            ->helperText('The studio works again the day after.')
+                            ->helperText(fn (Get $get): string => (self::specialist($get('specialist_id'))->name ?? 'The studio').' works again the day after.')
                             ->native(false)
                             ->displayFormat('D, M j, Y')
                             ->afterOrEqual('from_date')
@@ -127,7 +128,7 @@ class TimeOffForm
      */
     public static function period(array $data, bool $quiet = false): ?array
     {
-        $specialist = is_numeric($data['specialist_id'] ?? null) ? Specialist::query()->whereKey((int) $data['specialist_id'])->first() : null;
+        $specialist = self::specialist($data['specialist_id'] ?? null);
         $availability = app(Availability::class);
 
         try {
@@ -198,7 +199,7 @@ class TimeOffForm
             $booking->service_name,
             $booking->specialist->name,
             $booking->client->name,
-            $booking->client->canBeMessaged() ? null : 'the bot cannot reach them'.($booking->client->phone !== null ? ', phone '.$booking->client->phone : ''),
+            ($problem = ClientReach::problem($booking->client)) === null ? null : $problem.($booking->client->phone !== null ? ', phone '.$booking->client->phone : ', no phone saved'),
         ]))).'</li>');
 
         $count = $bookings->count() === 1 ? '1 booking' : $bookings->count().' bookings';
@@ -219,6 +220,11 @@ class TimeOffForm
             'from_time' => $get('from_time'),
             'until_time' => $get('until_time'),
         ];
+    }
+
+    private static function specialist(mixed $id): ?Specialist
+    {
+        return is_numeric($id) ? Specialist::query()->whereKey((int) $id)->first() : null;
     }
 
     private static function date(mixed $value): ?CarbonImmutable

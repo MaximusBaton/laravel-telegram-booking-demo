@@ -27,6 +27,8 @@ class TimeOffResource extends Resource
 
     protected static ?string $pluralModelLabel = 'time off';
 
+    protected static ?string $breadcrumb = 'Time off';
+
     public static function form(Schema $schema): Schema
     {
         return TimeOffForm::configure($schema);

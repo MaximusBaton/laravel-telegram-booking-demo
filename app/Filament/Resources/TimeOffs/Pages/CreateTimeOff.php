@@ -6,6 +6,7 @@ use App\Booking\AffectedBookings;
 use App\Booking\AffectedBookingsChanged;
 use App\Booking\BookingRefused;
 use App\Booking\TimeOffs;
+use App\Filament\ClientReach;
 use App\Filament\CurrentAdmin;
 use App\Filament\Resources\TimeOffs\Schemas\TimeOffForm;
 use App\Filament\Resources\TimeOffs\TimeOffResource;
@@ -92,9 +93,9 @@ class CreateTimeOff extends CreateRecord
         // The clients the bot cannot reach, by name: the admin calls them.
         $unreachable = $this->affected
             ->reject(fn (Booking $booking) => $booking->client->canBeMessaged())
-            ->map(fn (Booking $booking) => $booking->client->phone !== null
-                ? 'Call '.e($booking->client->name).' at '.e($booking->client->phone).'.'
-                : 'Tell '.e($booking->client->name).' yourself.')
+            ->map(fn (Booking $booking) => ($booking->client->phone !== null
+                ? 'Call '.e($booking->client->name).' at '.e($booking->client->phone)
+                : 'Tell '.e($booking->client->name).' yourself').' ('.ClientReach::problem($booking->client).').')
             ->values();
 
         return match (true) {

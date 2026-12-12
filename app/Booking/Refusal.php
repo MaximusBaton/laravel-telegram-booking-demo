@@ -22,6 +22,7 @@ enum Refusal: string
     case SpecialistUnavailable = 'specialist_unavailable';
     case ServiceUnavailable = 'service_unavailable';
     case NotChangeable = 'not_changeable';
+    case NotStarted = 'not_started';
 
     /**
      * Plain words for the admin panel and the event log.
@@ -42,6 +43,7 @@ enum Refusal: string
             self::SpecialistUnavailable => 'The specialist is not active or does not do this service.',
             self::ServiceUnavailable => 'The service is not offered at the moment.',
             self::NotChangeable => 'Only upcoming confirmed bookings can be changed.',
+            self::NotStarted => 'The visit has not started yet.',
         };
     }
 }

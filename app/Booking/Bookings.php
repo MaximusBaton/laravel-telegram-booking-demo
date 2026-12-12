@@ -16,6 +16,7 @@ use App\Models\StudioSettings;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 
 /**
  * Makes, moves and cancels bookings, for the bot and the admin panel alike.
@@ -181,6 +182,38 @@ final class Bookings
 
             $this->assertChangeable($booking, $source);
             $this->markCancelled($booking, self::actor($source), $admin);
+
+            return $booking;
+        });
+    }
+
+    /**
+     * Marks a visit that has started as completed or as a no-show. Only the admin does this, and may
+     * correct one to the other.
+     *
+     * @throws BookingRefused
+     */
+    public function markAttendance(Booking $booking, BookingStatus $status, User $admin): Booking
+    {
+        if (! in_array($status, [BookingStatus::Completed, BookingStatus::NoShow], true)) {
+            throw new LogicException("Not an attendance status: {$status->value}");
+        }
+
+        return DB::transaction(function () use ($booking, $status, $admin) {
+            $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+
+            if ($booking->status === BookingStatus::Cancelled) {
+                throw new BookingRefused(Refusal::NotChangeable);
+            }
+
+            if ($booking->starts_at > CarbonImmutable::now()) {
+                throw new BookingRefused(Refusal::NotStarted);
+            }
+
+            if ($booking->status !== $status) {
+                $booking->update(['status' => $status]);
+                EventLog::record($status === BookingStatus::Completed ? EventType::BookingCompleted : EventType::BookingNoShow, Actor::Admin, $booking, user: $admin);
+            }
 
             return $booking;
         });

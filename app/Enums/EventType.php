@@ -12,4 +12,8 @@ enum EventType: string
     case ClientConfirmed = 'client_confirmed';
     case ReminderSent = 'reminder_sent';
     case MessageUndeliverable = 'message_undeliverable';
+    case BookingCompleted = 'booking_completed';
+    case BookingNoShow = 'booking_no_show';
+    case AttentionReviewed = 'attention_reviewed';
+    case PersonalDataErased = 'personal_data_erased';
 }

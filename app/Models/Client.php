@@ -13,10 +13,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $telegram_id Empty for clients booked by phone
  * @property string $name
  * @property string|null $username
+ * @property string|null $phone Only the studio enters it; the bot never asks
  * @property bool $can_message
  * @property CarbonImmutable|null $erased_at
  */
-#[Fillable(['telegram_id', 'name', 'username', 'can_message'])]
+#[Fillable(['telegram_id', 'name', 'username', 'phone', 'can_message', 'erased_at'])]
 class Client extends Model
 {
     /** @use HasFactory<ClientFactory> */

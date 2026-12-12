@@ -61,7 +61,7 @@ class BookingsTable
             ->filters([
                 SelectFilter::make('period')
                     ->label('When')
-                    ->options(['upcoming' => 'Upcoming', 'today' => 'Today', 'past' => 'Past'])
+                    ->options(['upcoming' => 'Upcoming', 'today' => 'Today', 'past' => 'Past', 'all' => 'Any time'])
                     ->default('upcoming')
                     ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
                         'upcoming' => $query->where('starts_at', '>', CarbonImmutable::now()),

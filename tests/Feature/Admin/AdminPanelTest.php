@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Booking;
+use App\Models\Client;
 use App\Models\Service;
 use App\Models\Specialist;
 use App\Models\User;
@@ -25,6 +26,8 @@ class AdminPanelTest extends TestCase
         '/admin/specialists/create',
         '/admin/time-offs',
         '/admin/time-offs/create',
+        '/admin/clients',
+        '/admin/clients/create',
     ];
 
     private User $admin;
@@ -62,6 +65,7 @@ class AdminPanelTest extends TestCase
             '/admin/bookings/'.Booking::query()->value('id'),
             '/admin/services/'.Service::query()->value('id').'/edit',
             '/admin/specialists/'.Specialist::query()->value('id').'/edit',
+            '/admin/clients/'.Client::query()->value('id').'/edit',
         ];
 
         foreach ([...self::PAGES, ...$records] as $page) {

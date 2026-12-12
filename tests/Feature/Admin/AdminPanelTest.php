@@ -28,6 +28,8 @@ class AdminPanelTest extends TestCase
         '/admin/time-offs/create',
         '/admin/clients',
         '/admin/clients/create',
+        '/admin/event-log',
+        '/admin/settings',
     ];
 
     private User $admin;

@@ -31,6 +31,10 @@
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="TELEGRAM_DRIVER" value="fake"/>
+        <env name="TELEGRAM_BOT_TOKEN" value="123456:TEST-TOKEN"/>
+        <env name="TELEGRAM_BOT_USERNAME" value="demo_studio_booking_bot"/>
+        <env name="TELEGRAM_WEBHOOK_SECRET" value="test-webhook-secret"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
     </php>
 </phpunit>

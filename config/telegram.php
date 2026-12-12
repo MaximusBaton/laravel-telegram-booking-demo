@@ -23,4 +23,7 @@ return [
     // Long polling: how long Telegram holds a getUpdates request open, in seconds.
     'poll_timeout' => 25,
 
+    // With the fake driver: where the simulator posts updates, as Telegram would. Inside Docker the app is "app".
+    'simulator_webhook_url' => env('SIMULATOR_WEBHOOK_URL', 'http://app:8000/api/telegram/webhook'),
+
 ];

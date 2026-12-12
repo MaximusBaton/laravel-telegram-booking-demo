@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Booking\Availability;
 use App\Booking\BookingRefused;
 use App\Booking\Reminders;
+use App\Enums\Attention;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
@@ -13,6 +14,7 @@ use App\Models\Service;
 use App\Models\Specialist;
 use App\Models\StudioSettings;
 use App\Models\TimeOff;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Random\Engine\Mt19937;
@@ -29,6 +31,11 @@ class DemoSeeder extends Seeder
     public const STUDIO_CHAT_ID = -1001000000001;
 
     public const ABSENT_SPECIALIST = 'Emma';
+
+    // The demo's admin. A known password: one more reason this seeder never runs with a real bot.
+    public const ADMIN_EMAIL = 'admin@example.com';
+
+    public const ADMIN_PASSWORD = 'password';
 
     // Name, duration, buffer, price in cents, specialists.
     private const SERVICES = [
@@ -70,6 +77,8 @@ class DemoSeeder extends Seeder
 
         $this->random = new Randomizer(new Mt19937(2027));
 
+        User::query()->create(['name' => 'Studio Admin', 'email' => self::ADMIN_EMAIL, 'password' => self::ADMIN_PASSWORD, 'is_admin' => true]);
+
         StudioSettings::current()->update(['name' => 'Sample Studio', 'notification_chat_id' => self::STUDIO_CHAT_ID]);
 
         $specialists = $this->specialists();
@@ -89,6 +98,33 @@ class DemoSeeder extends Seeder
                 foreach ($specialist->workingHours->where('weekday', $day->dayOfWeekIso) as $stretch) {
                     $this->fill($specialist, $day, self::minutes($stretch->starts_at), self::minutes($stretch->ends_at), $clients, $availability, $reminders);
                 }
+            }
+        }
+
+        $this->unreachableClient($clients);
+    }
+
+    /**
+     * A client who blocked the bot: their next booking is on the Schedule's "needs attention" list (B12),
+     * with the phone the studio has for them.
+     *
+     * @param  list<Client>  $clients
+     */
+    private function unreachableClient(array $clients): void
+    {
+        foreach ($clients as $client) {
+            $booking = $client->telegram_id === null ? null : Booking::query()
+                ->upcoming()
+                ->where('client_id', $client->id)
+                ->where('starts_at', '>', CarbonImmutable::now()->addDay())
+                ->orderBy('starts_at')
+                ->first();
+
+            if ($booking !== null) {
+                $client->update(['can_message' => false, 'phone' => '+1 202-555-0199']);
+                $booking->update(['attention' => Attention::Undeliverable]);
+
+                return;
             }
         }
     }
@@ -151,6 +187,8 @@ class DemoSeeder extends Seeder
                     'name' => $first.' '.self::LAST_NAMES[($i + $shift) % count(self::LAST_NAMES)],
                     // Fictional IDs, away from the simulator's people (51000000xx).
                     'telegram_id' => $byPhone ? null : 5200000000 + $number,
+                    // 555-01xx numbers are reserved for fiction.
+                    'phone' => $byPhone ? sprintf('+1 202-555-01%02d', $number) : null,
                     'can_message' => ! $byPhone,
                 ]);
             }

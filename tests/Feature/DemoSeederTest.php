@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Booking\Appointment;
 use App\Booking\Availability;
+use App\Enums\Attention;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
@@ -12,9 +13,11 @@ use App\Models\Service;
 use App\Models\Specialist;
 use App\Models\StudioSettings;
 use App\Models\TimeOff;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -42,6 +45,17 @@ class DemoSeederTest extends TestCase
         $this->assertGreaterThan(0, Client::query()->whereNull('telegram_id')->count());
         // The simulator's people start without data.
         $this->assertSame(0, Client::query()->whereBetween('telegram_id', [5100000001, 5100000003])->count());
+
+        $admin = User::query()->where('email', DemoSeeder::ADMIN_EMAIL)->sole();
+        $this->assertTrue($admin->is_admin);
+        $this->assertTrue(Hash::check(DemoSeeder::ADMIN_PASSWORD, $admin->password));
+        $this->assertSame(0, Client::query()->whereNull('telegram_id')->whereNull('phone')->count());
+
+        // B12: one client blocked the bot; the studio has their phone.
+        $unreachable = Booking::query()->where('attention', Attention::Undeliverable)->with('client')->sole();
+        $this->assertTrue($unreachable->starts_at->isFuture());
+        $this->assertFalse($unreachable->client->can_message);
+        $this->assertNotNull($unreachable->client->phone);
 
         $absence = TimeOff::query()->sole();
         $this->assertSame(DemoSeeder::ABSENT_SPECIALIST, $absence->specialist?->name);
@@ -119,6 +133,7 @@ class DemoSeederTest extends TestCase
 
         $this->assertDatabaseCount('specialists', 0);
         $this->assertDatabaseCount('clients', 0);
+        $this->assertDatabaseCount('users', 0);
     }
 
     public function test_running_it_again_adds_nothing(): void

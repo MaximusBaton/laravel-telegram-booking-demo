@@ -20,6 +20,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\Support\Studio;
 use Tests\TestCase;
 
@@ -78,6 +79,15 @@ class ConcurrencyTest extends TestCase
         }
 
         DB::purge('other_request');
+
+        // The rows are committed: clear them, or the test classes that run next would see them.
+        Schema::withoutForeignKeyConstraints(function () {
+            foreach (Schema::getTables() as $table) {
+                if ($table['name'] !== 'migrations') {
+                    DB::table($table['name'])->truncate();
+                }
+            }
+        });
 
         parent::tearDown();
     }

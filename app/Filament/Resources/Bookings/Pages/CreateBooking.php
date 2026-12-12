@@ -78,11 +78,11 @@ class CreateBooking extends CreateRecord
         return 'Booking saved';
     }
 
-    protected function getCreatedNotificationMessage(): ?string
+    protected function getCreatedNotification(): ?Notification
     {
         $record = $this->getRecord();
 
-        return $record instanceof Booking ? BookingActions::whoIsTold($record) : null;
+        return parent::getCreatedNotification()?->body($record instanceof Booking ? e(BookingActions::whoIsTold($record)) : null);
     }
 
     protected function getRedirectUrl(): string

@@ -76,7 +76,7 @@ final class BookingActions
                 }
 
                 $record->refresh();
-                Notification::make()->success()->title('Booking moved')->body(self::whoIsTold($record))->send();
+                Notification::make()->success()->title('Booking moved')->body(e(self::whoIsTold($record)))->send();
             });
     }
 
@@ -106,7 +106,7 @@ final class BookingActions
                 }
 
                 $record->refresh();
-                Notification::make()->success()->title('Booking cancelled')->body(self::whoIsTold($record))->send();
+                Notification::make()->success()->title('Booking cancelled')->body(e(self::whoIsTold($record)))->send();
             });
     }
 

@@ -17,6 +17,7 @@ use App\Models\Specialist;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Support\BotCalls;
@@ -60,7 +61,7 @@ class BookingsAdminTest extends TestCase
             ->assertSchemaStateSet(['time' => '10:30'])
             ->call('create')
             ->assertHasNoFormErrors()
-            ->assertNotified('Booking saved');
+            ->assertNotified(Notification::make()->success()->title('Booking saved')->body('The bot tells the client.'));
 
         $booking = Booking::query()->sole();
         $this->assertTrue($booking->starts_at->equalTo($this->local('2027-01-12 10:30')));

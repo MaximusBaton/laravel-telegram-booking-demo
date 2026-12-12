@@ -1,10 +1,16 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "maximusbaton/laravel-telegram-booking-demo",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
-    "license": "MIT",
+    "description": "Demo: a Telegram bot for booking appointments at a small studio, with a Laravel admin panel.",
+    "keywords": [
+        "laravel",
+        "telegram",
+        "telegram-bot",
+        "booking",
+        "filament"
+    ],
+    "license": "proprietary",
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.17",

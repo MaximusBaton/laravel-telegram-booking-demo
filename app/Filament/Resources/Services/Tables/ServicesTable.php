@@ -22,7 +22,7 @@ class ServicesTable
                     ->label('Length')
                     ->formatStateUsing(fn (int $state): string => Format::duration($state)),
                 TextColumn::make('buffer_minutes')
-                    ->label('Get ready after')
+                    ->label('Cleanup after')
                     ->formatStateUsing(fn (int $state): string => $state === 0 ? '—' : Format::duration($state)),
                 TextColumn::make('price_cents')
                     ->label('Price')

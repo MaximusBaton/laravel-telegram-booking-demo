@@ -31,7 +31,7 @@ final class DayView
     public function __construct(private readonly Availability $availability) {}
 
     /**
-     * Today, or, if nobody works today, the next day someone does, with a note saying so.
+     * Today, or, if nobody works today or working hours are over, the next day someone does, with a note saying so.
      *
      * @return array{CarbonImmutable, ?string}
      */
@@ -39,25 +39,38 @@ final class DayView
     {
         $today = $this->availability->today();
 
-        for ($offset = 0; $offset <= self::LOOK_AHEAD_DAYS; $offset++) {
+        if ($this->someoneWorks($today, CarbonImmutable::now())) {
+            return [$today, null];
+        }
+
+        $note = ($this->someoneWorks($today) ? 'Working hours are over for today, ' : 'The studio is closed today, ')
+            .$today->format('l, M j').'. Showing the next working day.';
+
+        for ($offset = 1; $offset <= self::LOOK_AHEAD_DAYS; $offset++) {
             $day = $today->addDays($offset);
 
             if ($this->someoneWorks($day)) {
-                return [$day, $offset === 0 ? null : 'The studio is closed today, '.$today->format('l, M j').'. Showing the next working day.'];
+                return [$day, $note];
             }
         }
 
         return [$today, null];
     }
 
-    public function someoneWorks(CarbonImmutable $day): bool
+    /**
+     * Whether someone works on the day; with $after, whether someone still works after that moment.
+     */
+    public function someoneWorks(CarbonImmutable $day, ?CarbonImmutable $after = null): bool
     {
         [$from, $until] = $this->bounds($day);
         $timeOffs = $this->timeOffs($from, $until);
+        $afterMinute = $after !== null ? $this->minutes($after, $from) : -1;
 
         foreach (Specialist::query()->where('is_active', true)->with('workingHours')->get() as $specialist) {
-            if ($this->working($specialist, $day, $from, $timeOffs) !== []) {
-                return true;
+            foreach ($this->working($specialist, $day, $from, $timeOffs) as [, $end]) {
+                if ($end > $afterMinute) {
+                    return true;
+                }
             }
         }
 
@@ -137,7 +150,9 @@ final class DayView
         // Not working: before, between (a break) and after the working stretches.
         foreach ($hours as [$a, $b]) {
             if ($a > $cursor) {
-                $shades[] = $this->shade($cursor, $a, $cursor === $start ? 'Not working' : 'Break', 'off', $start);
+                $shades[] = $cursor === $start
+                    ? $this->shade($cursor, $a, 'Not working', 'off', $start)
+                    : $this->shade($cursor, $a, 'Break', 'break', $start);
             }
 
             $cursor = max($cursor, $b);

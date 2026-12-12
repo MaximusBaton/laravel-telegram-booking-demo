@@ -21,6 +21,7 @@
         .sch-hour { position: absolute; right: 6px; transform: translateY(-50%); font-size: .75rem; color: var(--muted); }
         .sch-hour:first-child { transform: none; }
         .sch-shade { position: absolute; left: 0; right: 0; background: repeating-linear-gradient(135deg, var(--off), var(--off) 6px, transparent 6px, transparent 12px); background-color: var(--off); }
+        .sch-shade.is-break { background: repeating-linear-gradient(135deg, var(--off), var(--off) 3px, transparent 3px, transparent 9px); background-color: transparent; }
         .sch-shade.is-time-off { background: repeating-linear-gradient(135deg, var(--time-off), var(--time-off) 6px, transparent 6px, transparent 12px); background-color: var(--time-off); }
         .sch-shade span { position: absolute; top: 4px; left: 8px; font-size: .75rem; color: var(--muted); }
         .sch-free { position: absolute; left: 0; right: 0; display: block; }
@@ -48,7 +49,9 @@
         .sch-legend i.completed { background: var(--done); border-color: var(--done-line); }
         .sch-legend i.no_show { background: var(--noshow); border-color: var(--noshow-line); border-style: dashed; }
         .sch-legend i.attention { outline: 2px solid var(--warn); outline-offset: -1px; border-color: var(--warn); }
-        .sch-legend i.off { border: 0; background: repeating-linear-gradient(135deg, #d1d5db, #d1d5db 3px, transparent 3px, transparent 6px); }
+        .sch-legend i.buffer { border: 1px solid var(--line); background: repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(127, 127, 127, .35) 3px, rgba(127, 127, 127, .35) 5px); }
+        .sch-legend i.break { border: 1px solid var(--line); background: repeating-linear-gradient(135deg, #d1d5db, #d1d5db 2px, transparent 2px, transparent 6px); }
+        .sch-legend i.off { border: 0; background: repeating-linear-gradient(135deg, #d1d5db, #d1d5db 3px, transparent 3px, transparent 6px); background-color: var(--off); }
         .sch-legend i.time-off { border: 0; background: repeating-linear-gradient(135deg, #f4b48e, #f4b48e 3px, transparent 3px, transparent 6px); }
         .sch-attention { display: grid; gap: 10px; }
         .sch-attention-row { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
@@ -132,7 +135,7 @@
 
                         @foreach ($column['bookings'] as $booking)
                             @if ($booking['bufferHeight'] > 0)
-                                <div class="sch-buffer" style="top: {{ $booking['top'] + $booking['height'] }}px; height: {{ $booking['bufferHeight'] }}px" title="Time to get ready after the visit"></div>
+                                <div class="sch-buffer" style="top: {{ $booking['top'] + $booking['height'] }}px; height: {{ $booking['bufferHeight'] }}px" title="Cleanup after the service: not bookable"></div>
                             @endif
                             <a href="{{ $booking['url'] }}"
                                class="sch-booking is-{{ $booking['status'] }} {{ $booking['attention'] ? 'is-attention' : '' }} {{ $booking['past'] ? 'is-past' : '' }}"
@@ -161,7 +164,9 @@
             <span><i class="completed"></i>✓ Completed</span>
             <span><i class="no_show"></i>✕ No-show</span>
             <span><i class="attention"></i>⚠ Needs attention</span>
-            <span><i class="off"></i>Break or not working</span>
+            <span><i class="buffer"></i>Cleanup after a service</span>
+            <span><i class="break"></i>Break</span>
+            <span><i class="off"></i>Not working</span>
             <span><i class="time-off"></i>Time off</span>
         </div>
     </div>

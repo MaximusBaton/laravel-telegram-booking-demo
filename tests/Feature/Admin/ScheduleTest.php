@@ -72,6 +72,8 @@ class ScheduleTest extends TestCase
             ->assertSee('10:00–10:30')
             ->assertSee('Olivia Brown')
             ->assertSee('Now')
+            // The legend explains the hatching after a visit and the shading.
+            ->assertSee(['Cleanup after a service', 'Break', 'Not working', 'Time off'])
             ->assertDontSee('The studio is closed today');
     }
 
@@ -84,6 +86,27 @@ class ScheduleTest extends TestCase
             ->assertOk()
             ->assertSee('The studio is closed today, Saturday, Jan 16. Showing the next working day.')
             ->assertSee('Monday, January 18, 2027');
+    }
+
+    public function test_after_working_hours_it_opens_on_the_next_working_day_and_says_so(): void
+    {
+        // Monday 18:05: everybody has finished.
+        $this->travelTo($this->local('2027-01-11 18:05'));
+
+        $this->get('/admin')
+            ->assertOk()
+            ->assertSee('Working hours are over for today, Monday, Jan 11. Showing the next working day.')
+            ->assertSee('Tuesday, January 12, 2027');
+    }
+
+    public function test_shortly_before_closing_it_stays_on_today(): void
+    {
+        $this->travelTo($this->local('2027-01-11 17:50'));
+
+        $this->get('/admin')
+            ->assertOk()
+            ->assertSee('Monday, January 11, 2027')
+            ->assertDontSee('Showing the next working day');
     }
 
     public function test_a_day_chosen_by_hand_is_shown_even_if_closed(): void
@@ -104,6 +127,8 @@ class ScheduleTest extends TestCase
         $this->assertSame(9 * 60, $schedule['start']);
         $this->assertSame(19 * 60, $schedule['end']);
         $this->assertSame(['Break', 'Not working', 'Time off: Dentist'], array_column($this->column($schedule, 'Daniel')['shades'], 'label'));
+        // A break looks different from not working.
+        $this->assertSame(['break', 'off', 'time-off'], array_column($this->column($schedule, 'Daniel')['shades'], 'kind'));
         $this->assertSame(['Not working'], array_column($this->column($schedule, 'Emma')['shades'], 'label'));
 
         // On Monday Emma has the day off.
@@ -169,7 +194,7 @@ class ScheduleTest extends TestCase
 
         $this->get('/admin')
             ->assertSee('Needs attention (2)')
-            ->assertSee('Bot cannot reach the client')
+            ->assertSee('Client blocked the bot')
             ->assertSee('Phone: <span class="phone">+1 202-555-0199</span>', false)
             ->assertSee("Emma's working hours changed");
 

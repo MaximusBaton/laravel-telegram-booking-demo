@@ -16,7 +16,7 @@ final class AttentionText
             Attention::OutsideHours => 'Outside working hours',
             Attention::SpecialistInactive => 'Specialist switched off',
             Attention::DayClosed => 'On a closed day',
-            Attention::Undeliverable => 'Bot cannot reach the client',
+            Attention::Undeliverable => 'Client blocked the bot',
         };
     }
 

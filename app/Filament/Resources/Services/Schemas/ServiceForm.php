@@ -41,7 +41,7 @@ class ServiceForm
                             ->options(self::minutes(range(15, 240, 15)))
                             ->required(),
                         Select::make('buffer_minutes')
-                            ->label('Time to get ready after it')
+                            ->label('Cleanup time after it')
                             ->options([0 => 'None'] + self::minutes([5, 10, 15, 20, 30, 45, 60]))
                             ->default(0)
                             ->required()

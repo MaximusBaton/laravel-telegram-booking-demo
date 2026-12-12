@@ -16,4 +16,5 @@ enum EventType: string
     case BookingNoShow = 'booking_no_show';
     case AttentionReviewed = 'attention_reviewed';
     case PersonalDataErased = 'personal_data_erased';
+    case TimeOffRemoved = 'time_off_removed';
 }

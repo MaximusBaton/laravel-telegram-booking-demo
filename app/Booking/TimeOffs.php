@@ -24,6 +24,7 @@ final class TimeOffs
     public function __construct(
         private readonly Bookings $bookings,
         private readonly Notifications $notifications,
+        private readonly ScheduleChecks $checks,
     ) {}
 
     /**
@@ -101,6 +102,52 @@ final class TimeOffs
             ], user: $admin);
 
             return [$timeOff, $affected];
+        });
+    }
+
+    /**
+     * Opens the period again. Bookings kept in it lose their "closed day" mark, unless another time off
+     * still covers them. Returns how many are back to normal.
+     */
+    public function remove(TimeOff $timeOff, ?User $admin = null): int
+    {
+        return DB::transaction(function () use ($timeOff, $admin) {
+            $specialist = $timeOff->specialist;
+            $this->bookings->lockSpecialists($specialist !== null ? [$specialist->id] : null);
+
+            $kept = $this->affected($specialist, $timeOff->starts_at, $timeOff->ends_at)
+                ->where('attention', Attention::DayClosed);
+
+            EventLog::record(EventType::TimeOffRemoved, Actor::Admin, data: [
+                'specialist_id' => $timeOff->specialist_id,
+                'from' => $timeOff->starts_at->toIso8601ZuluString(),
+                'until' => $timeOff->ends_at->toIso8601ZuluString(),
+            ], user: $admin);
+            $timeOff->delete();
+
+            $cleared = 0;
+
+            foreach ($kept as $booking) {
+                $stillClosed = TimeOff::query()
+                    ->where(fn ($query) => $query->whereNull('specialist_id')->orWhere('specialist_id', $booking->specialist_id))
+                    ->where('starts_at', '<', $booking->blocked_until)
+                    ->where('ends_at', '>', $booking->starts_at)
+                    ->exists();
+
+                if ($stillClosed) {
+                    continue;
+                }
+
+                $booking->update(['attention' => null]);
+                $cleared++;
+            }
+
+            // Hours may have changed meanwhile, or a specialist been switched off: marked as usual.
+            foreach ($kept->pluck('specialist')->unique('id') as $bookingSpecialist) {
+                $this->checks->recheck($bookingSpecialist);
+            }
+
+            return $cleared;
         });
     }
 }

@@ -30,6 +30,7 @@ final class EventLabels
             EventType::BookingNoShow => 'Marked as no-show',
             EventType::AttentionReviewed => 'Marked as reviewed',
             EventType::PersonalDataErased => 'Personal data deleted',
+            EventType::TimeOffRemoved => 'Time off removed',
         };
     }
 

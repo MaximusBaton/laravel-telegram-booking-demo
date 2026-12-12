@@ -314,6 +314,22 @@ class AvailabilityTest extends TestCase
         $this->assertSame('02:00', $slots[6]->startsAt->format('H:i'));
     }
 
+    public function test_b06_a_wall_clock_time_is_read_as_the_slots_read_it(): void
+    {
+        $haircut = $this->service('Haircut', duration: 30);
+        $night = $this->specialist('Daniel', [$haircut], [7 => [['00:00', '05:00']]]);
+        $this->travelTo(CarbonImmutable::parse('2027-10-29 12:00', 'Europe/Berlin'));
+
+        // The repeated 02:30: the first one, in summer time.
+        $first = $this->availability->instant(CarbonImmutable::parse('2027-10-31'), 2, 30);
+        $this->assertSame('2027-10-31 00:30', $first->format('Y-m-d H:i'));
+        // The second one is not on offer, so it cannot be booked either.
+        $this->assertNull($this->availability->check($night, Appointment::of($haircut), $first, BookingSource::Admin));
+        $this->assertSame(Refusal::OffGrid, $this->availability->check($night, Appointment::of($haircut), $first->addHour(), BookingSource::Admin));
+        // The skipped 02:30 comes out as 03:30 summer time.
+        $this->assertSame('2027-03-28 01:30', $this->availability->instant(CarbonImmutable::parse('2027-03-28'), 2, 30)->format('Y-m-d H:i'));
+    }
+
     public function test_b06_working_hours_stay_in_local_time_on_ordinary_days_after_the_change(): void
     {
         $this->travelTo(CarbonImmutable::parse('2027-03-24 12:00', 'Europe/Berlin'));

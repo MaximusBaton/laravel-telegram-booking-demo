@@ -46,11 +46,15 @@ trait Studio
     }
 
     /**
-     * A local Berlin time ("2027-01-12 10:00") as a UTC instant.
+     * A local Berlin time ("2027-01-12 10:00") as a UTC instant. Of a time that happens twice when the
+     * clocks go back, the first one, as the app reads it.
      */
     protected function local(string $dateTime): CarbonImmutable
     {
-        return CarbonImmutable::parse($dateTime, 'Europe/Berlin')->utc();
+        [$date, $time] = explode(' ', $dateTime);
+        [$hour, $minute] = array_map(intval(...), explode(':', $time));
+
+        return CarbonImmutable::parse($date, 'Europe/Berlin')->setTime($hour, $minute)->utc();
     }
 
     protected function service(string $name = 'Haircut', int $duration = 60, int $buffer = 0): Service

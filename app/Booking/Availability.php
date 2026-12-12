@@ -50,6 +50,17 @@ final class Availability
     }
 
     /**
+     * The UTC instant of a wall-clock time on a local day, as the slots use it. A time skipped when the
+     * clocks go forward comes out an hour later; a repeated one is the first of the two.
+     */
+    public function instant(CarbonImmutable $date, int $hour, int $minute): CarbonImmutable
+    {
+        $this->settings = StudioSettings::current();
+
+        return $this->wallClock($this->dayOf($date), $hour, $minute)->utc();
+    }
+
+    /**
      * Free start times on a local day. Without a specialist: times when any specialist who does the service is free.
      *
      * @return list<Slot>
@@ -144,7 +155,7 @@ final class Availability
                 $until = self::minutes($hours->ends_at);
 
                 for ($minute = (int) ceil($from / $step) * $step; $minute < $until; $minute += $step) {
-                    $wallClock = $day->setTime(intdiv($minute, 60), $minute % 60);
+                    $wallClock = $this->wallClock($day, intdiv($minute, 60), $minute % 60);
 
                     // The clocks jumped over this time (B06).
                     if ($wallClock->hour * 60 + $wallClock->minute !== $minute || ! $wallClock->isSameDay($day)) {
@@ -188,7 +199,11 @@ final class Availability
             return Refusal::InPast;
         }
 
-        if ($local->second !== 0 || ($local->hour * 60 + $local->minute) % $this->step($source) !== 0) {
+        // On the grid, and the same instant the slots use for this wall-clock time: of a time that
+        // happens twice when the clocks go back, only the first one (B06).
+        if ($local->second !== 0
+            || ($local->hour * 60 + $local->minute) % $this->step($source) !== 0
+            || ! $this->wallClock($local->startOfDay(), $local->hour, $local->minute)->equalTo($startsAt)) {
             return Refusal::OffGrid;
         }
 
@@ -266,6 +281,11 @@ final class Availability
     private function dayOf(CarbonImmutable $date): CarbonImmutable
     {
         return CarbonImmutable::parse($date->format('Y-m-d'), $this->settings()->timezone);
+    }
+
+    private function wallClock(CarbonImmutable $localDay, int $hour, int $minute): CarbonImmutable
+    {
+        return $localDay->setTime($hour, $minute);
     }
 
     private function lastDay(BookingSource $source): CarbonImmutable

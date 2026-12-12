@@ -3,6 +3,7 @@
 namespace App\Telegram;
 
 use App\Models\FakeBotCall;
+use App\Telegram\Exceptions\TelegramException;
 
 /**
  * TELEGRAM_DRIVER=fake: no network. Every call is recorded and answered the way Telegram would answer.
@@ -63,6 +64,18 @@ final class FakeBotApi implements BotApi
 
     public function editMessageText(int $chatId, int $messageId, string $html, ?array $replyMarkup = null): void
     {
+        // Message IDs are the IDs of recorded sendMessage calls. Like Telegram, refuse to edit a message
+        // this bot never sent to this chat.
+        $sent = FakeBotCall::query()
+            ->whereKey($messageId)
+            ->where('method', 'sendMessage')
+            ->where('params->chat_id', $chatId)
+            ->exists();
+
+        if (! $sent) {
+            throw TelegramException::fromError('editMessageText', 400, 'Bad Request: message to edit not found');
+        }
+
         $this->record('editMessageText', [
             'chat_id' => $chatId,
             'message_id' => $messageId,

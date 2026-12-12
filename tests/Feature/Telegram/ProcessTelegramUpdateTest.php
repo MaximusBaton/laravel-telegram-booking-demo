@@ -30,8 +30,7 @@ class ProcessTelegramUpdateTest extends TestCase
         // The test queue is synchronous: the update is processed right away.
         $this->postUpdate($this->callbackQuery(1, 2001, 40, 'book'));
 
-        $call = FakeBotCall::query()->sole();
-        $this->assertSame('answerCallbackQuery', $call->method);
+        $call = FakeBotCall::query()->where('method', 'answerCallbackQuery')->sole();
         $this->assertSame('cb-1', $call->params['callback_query_id']);
         $this->assertSame(UpdateStatus::Processed, TelegramUpdate::query()->sole()->status);
     }

@@ -147,6 +147,31 @@ final class Availability
     }
 
     /**
+     * Like check(), for a specialist or, without one, for anyone who does the service: null if someone is free.
+     * Of several reasons, a taken time is the one worth telling.
+     */
+    public function checkAnyone(Appointment $appointment, ?Specialist $specialist, CarbonImmutable $startsAt, BookingSource $source): ?Refusal
+    {
+        if ($specialist !== null) {
+            return $this->check($specialist, $appointment, $startsAt, $source);
+        }
+
+        $refusals = [];
+
+        foreach (Specialist::offering($appointment->service)->get() as $candidate) {
+            $refusal = $this->check($candidate, $appointment, $startsAt, $source);
+
+            if ($refusal === null) {
+                return null;
+            }
+
+            $refusals[] = $refusal;
+        }
+
+        return in_array(Refusal::Taken, $refusals, true) ? Refusal::Taken : ($refusals[0] ?? Refusal::SpecialistUnavailable);
+    }
+
+    /**
      * @param  Collection<int, Specialist>  $specialists
      * @return list<Slot>
      */

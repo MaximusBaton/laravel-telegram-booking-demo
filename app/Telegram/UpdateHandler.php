@@ -2,6 +2,7 @@
 
 namespace App\Telegram;
 
+use App\Bot\Conversation;
 use App\Telegram\Exceptions\TelegramException;
 
 /**
@@ -10,15 +11,30 @@ use App\Telegram\Exceptions\TelegramException;
  */
 final class UpdateHandler
 {
-    public function __construct(private readonly BotApi $bot) {}
+    public function __construct(
+        private readonly BotApi $bot,
+        private readonly Conversation $conversation,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $update
      */
     public function handle(array $update): void
     {
-        if (is_string(data_get($update, 'callback_query.id'))) {
-            $this->answerCallback((string) data_get($update, 'callback_query.id'));
+        $message = $update['message'] ?? null;
+        $callback = $update['callback_query'] ?? null;
+
+        // The bot talks to clients in private chats only. The studio's chat only receives messages.
+        if (is_array($message) && data_get($message, 'chat.type') === 'private') {
+            $this->conversation->onMessage($message);
+        } elseif (is_array($callback)) {
+            $chatType = data_get($callback, 'message.chat.type');
+
+            if ($chatType === null || $chatType === 'private') {
+                $this->conversation->onCallback($callback);
+            } elseif (is_string($callback['id'] ?? null)) {
+                $this->answerCallback($callback['id']);
+            }
         }
     }
 

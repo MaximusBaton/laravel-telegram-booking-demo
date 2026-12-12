@@ -3,6 +3,8 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Booking;
+use App\Models\Service;
+use App\Models\Specialist;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
@@ -13,7 +15,15 @@ class AdminPanelTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const PAGES = ['/admin', '/admin/bookings', '/admin/bookings/create'];
+    private const PAGES = [
+        '/admin',
+        '/admin/bookings',
+        '/admin/bookings/create',
+        '/admin/services',
+        '/admin/services/create',
+        '/admin/specialists',
+        '/admin/specialists/create',
+    ];
 
     private User $admin;
 
@@ -46,7 +56,13 @@ class AdminPanelTest extends TestCase
     {
         $this->actingAs($this->admin);
 
-        foreach ([...self::PAGES, '/admin/bookings/'.Booking::query()->value('id')] as $page) {
+        $records = [
+            '/admin/bookings/'.Booking::query()->value('id'),
+            '/admin/services/'.Service::query()->value('id').'/edit',
+            '/admin/specialists/'.Specialist::query()->value('id').'/edit',
+        ];
+
+        foreach ([...self::PAGES, ...$records] as $page) {
             $this->get($page)->assertOk();
         }
     }

@@ -57,16 +57,29 @@ class MyBookingsInTheBotTest extends TestCase
         $this->sendText(self::ANNA, '/bookings');
 
         $screen = $this->screen(self::ANNA);
-        $this->assertStringContainsString("1. <b>Haircut</b> with Daniel\nTue, Jan 12, 10:00 (Berlin time)", $screen['text']);
+        $this->assertStringContainsString("<b>Your upcoming booking</b>\n\n<b>Haircut</b> with Daniel\nTue, Jan 12, 10:00 (Berlin time)", $screen['text']);
         $this->assertStringNotContainsString('Jan 13', $screen['text']);
         $this->assertStringNotContainsString('Jan 14', $screen['text']);
-        $this->assertSame(['Reschedule #1', 'Cancel #1', 'Book'], array_keys($screen['buttons']));
+        // One booking: no numbers on the buttons.
+        $this->assertSame(['Reschedule', 'Cancel', 'Book'], array_keys($screen['buttons']));
+    }
+
+    public function test_several_bookings_get_numbered_buttons(): void
+    {
+        $later = $this->existingBooking($this->daniel, $this->haircut, '2027-01-14 10:00', $this->anna);
+
+        $this->sendText(self::ANNA, '/bookings');
+
+        $screen = $this->screen(self::ANNA);
+        $this->assertStringContainsString("1. <b>Haircut</b> with Daniel\nTue, Jan 12, 10:00 (Berlin time)\n\n2. <b>Haircut</b> with Daniel\nThu, Jan 14, 10:00 (Berlin time)", $screen['text']);
+        $this->assertSame(['Move #1', 'Cancel #1', 'Move #2', 'Cancel #2', 'Book'], array_keys($screen['buttons']));
+        $this->assertSame("r:{$later->id}", $screen['buttons']['Move #2']);
     }
 
     public function test_a_client_reschedules_with_the_same_specialist_and_service(): void
     {
         $this->sendText(self::ANNA, '/bookings');
-        $this->press(self::ANNA, 'Reschedule #1');
+        $this->press(self::ANNA, 'Reschedule');
         $this->press(self::ANNA, 'Tue, Jan 12');
         // Its own time is not offered.
         $this->assertArrayNotHasKey('10:00', $this->screen(self::ANNA)['buttons']);
@@ -88,7 +101,7 @@ class MyBookingsInTheBotTest extends TestCase
     public function test_b03_moving_twice_tells_the_studio_once(): void
     {
         $this->sendText(self::ANNA, '/bookings');
-        $this->press(self::ANNA, 'Reschedule #1');
+        $this->press(self::ANNA, 'Reschedule');
         $this->press(self::ANNA, 'Tue, Jan 12');
         $this->press(self::ANNA, '11:00');
         $screen = $this->screen(self::ANNA);
@@ -103,7 +116,7 @@ class MyBookingsInTheBotTest extends TestCase
     public function test_b07_a_new_time_taken_meanwhile_keeps_the_old_one(): void
     {
         $this->sendText(self::ANNA, '/bookings');
-        $this->press(self::ANNA, 'Reschedule #1');
+        $this->press(self::ANNA, 'Reschedule');
         $this->press(self::ANNA, 'Tue, Jan 12');
         $this->press(self::ANNA, '11:00');
         $this->existingBooking($this->daniel, $this->haircut, '2027-01-12 11:00');
@@ -120,13 +133,13 @@ class MyBookingsInTheBotTest extends TestCase
     public function test_a_client_cancels_after_confirming(): void
     {
         $this->sendText(self::ANNA, '/bookings');
-        $this->press(self::ANNA, 'Cancel #1');
+        $this->press(self::ANNA, 'Cancel');
         $this->assertStringContainsString('Cancel this booking?', $this->screen(self::ANNA)['text']);
 
         $this->press(self::ANNA, 'Keep it');
         $this->assertSame(BookingStatus::Confirmed, $this->booking->refresh()->status);
 
-        $this->press(self::ANNA, 'Cancel #1');
+        $this->press(self::ANNA, 'Cancel');
         $confirm = $this->screen(self::ANNA);
         $this->press(self::ANNA, 'Yes, cancel');
         // Pressed again on the same message.

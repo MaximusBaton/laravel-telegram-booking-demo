@@ -208,13 +208,24 @@ final class Screens
             return new Screen('You have no upcoming bookings.', Keyboard::make()->row(['Book' => 'b']));
         }
 
-        $lines = [];
         $keyboard = Keyboard::make();
+
+        // One booking: plain buttons. Several: numbered, short enough to fit two in a row.
+        if ($bookings->count() === 1) {
+            $booking = $bookings->sole();
+
+            return new Screen(
+                "<b>Your upcoming booking</b>\n\n".Texts::booking($booking),
+                $keyboard->row(['Reschedule' => "r:{$booking->id}", 'Cancel' => "x:{$booking->id}"])->row(['Book' => 'b']),
+            );
+        }
+
+        $lines = [];
 
         foreach ($bookings->values() as $index => $booking) {
             $number = $index + 1;
             $lines[] = "{$number}. ".Texts::booking($booking);
-            $keyboard->row(["Reschedule #{$number}" => "r:{$booking->id}", "Cancel #{$number}" => "x:{$booking->id}"]);
+            $keyboard->row(["Move #{$number}" => "r:{$booking->id}", "Cancel #{$number}" => "x:{$booking->id}"]);
         }
 
         return new Screen("<b>Your upcoming bookings</b>\n\n".implode("\n\n", $lines), $keyboard->row(['Book' => 'b']));

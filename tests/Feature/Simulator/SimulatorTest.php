@@ -131,6 +131,12 @@ class SimulatorTest extends TestCase
         $this->assertTrue($alex['steps'][1]);
         $this->assertSame(1, Booking::query()->count() - $seeded);
 
+        // Alex then takes the time offered instead: step 2 stays done.
+        $this->tap('alex', '/^Take /');
+        $this->tap('alex', '/^Confirm$/');
+        $this->assertCount(1, $this->state('alex')['bookings']);
+        $this->assertTrue($this->state('alex')['steps'][1]);
+
         // 3. A reminder now, and "I'll be there".
         $this->act('remind', 'anna', ['booking_id' => $booking->id]);
         $this->assertStringContainsString('A reminder of your visit', $this->lastBotMessage('anna')['html']);
@@ -140,21 +146,22 @@ class SimulatorTest extends TestCase
 
         // 4. Moved.
         $this->act('message', 'anna', ['text' => '/bookings']);
-        $this->tap('anna', '/^Reschedule #1$/');
+        $this->tap('anna', '/^Reschedule$/');
         $this->tap('anna', '/^\w{3}, \w{3} \d+$/', 1);
         $this->tap('anna', '/^\d\d:\d\d$/');
         $this->tap('anna', '/^Move it$/');
         $this->assertFalse($this->annasBooking()->starts_at->equalTo($booking->starts_at));
         $this->assertTrue($this->state('anna')['steps'][3]);
-        $this->assertStringContainsString('Booking moved', $this->studioMessages()[1]);
+        $this->assertStringContainsString('Booking moved', last($this->studioMessages()));
 
         // 5. Cancelled.
         $this->act('message', 'anna', ['text' => '/bookings']);
-        $this->tap('anna', '/^Cancel #1$/');
+        $this->tap('anna', '/^Cancel$/');
         $this->tap('anna', '/^Yes, cancel$/');
         $this->assertSame(BookingStatus::Cancelled, $this->annasBooking()->status);
+        // A step once done stays done, though Anna's booking is gone now.
         $this->assertSame([true, true, true, true, true], $this->state('anna')['steps']);
-        $this->assertStringContainsString('Cancelled by the client', $this->studioMessages()[2]);
+        $this->assertStringContainsString('Cancelled by the client', last($this->studioMessages()));
         $this->assertNull($this->state('alex')['annas_time']);
     }
 
